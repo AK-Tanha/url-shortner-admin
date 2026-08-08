@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -20,44 +21,84 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
-import { Mail, MapPin, Phone, Calendar, Shield } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Mail, Calendar, Shield } from "lucide-react";
 import { toast } from "sonner";
-import { FileDropzone, type DropzoneFile } from "@/components/ui/file-dropzone";
+import { useAuth } from "@/context/AuthContext";
+import { getProfile, updateProfile, type Profile } from "@/lib/api/profile";
 
 const profileSchema = z.object({
-  firstName: z.string().min(2, "First name must be at least 2 characters"),
-  lastName: z.string().min(2, "Last name must be at least 2 characters"),
-  email: z.string().email("Please enter a valid email address"),
-  phone: z
+  name: z
     .string()
-    .min(10, "Phone number is too short")
-    .regex(/^[+]?[\d\s\-()]+$/, "Please enter a valid phone number"),
-  location: z.string().min(2, "Location is required"),
-  bio: z.string().max(200, "Bio must be less than 200 characters").optional(),
+    .min(2, "Name must be at least 2 characters")
+    .max(50, "Name must be less than 50 characters"),
+  email: z.string().email("Please enter a valid email address"),
+  password: z.union([
+    z.literal(""),
+    z.string().min(6, "Password must be at least 6 characters"),
+  ]),
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
 
 export default function Profile() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  const { data: profile, isLoading } = useQuery({
+    queryKey: ["profile"],
+    queryFn: getProfile,
+  });
+
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
-      firstName: "John",
-      lastName: "Doe",
-      email: "john@example.com",
-      phone: "+1 (555) 123-4567",
-      location: "New York, USA",
-      bio: "Full-stack developer and admin panel enthusiast.",
+      name: "",
+      email: "",
+      password: "",
     },
   });
 
+  useEffect(() => {
+    if (profile) {
+      form.reset({
+        name: profile.name,
+        email: profile.email,
+        password: "",
+      });
+    }
+  }, [profile, form]);
+
+  const updateMutation = useMutation({
+    mutationFn: updateProfile,
+    onSuccess: (updated: Profile) => {
+      queryClient.setQueryData(["profile"], updated);
+      form.reset({ name: updated.name, email: updated.email, password: "" });
+      toast.success("Profile updated successfully!");
+    },
+    onError: (err: Error) => toast.error(err.message || "Failed to update profile"),
+  });
 
   function onSubmit(values: ProfileFormValues) {
-    console.log(values);
-    toast.success("Profile updated successfully!");
+    updateMutation.mutate({
+      name: values.name,
+      email: values.email,
+      password: values.password ? values.password : undefined,
+    });
   }
-  const [avatar, setAvatar] = useState<DropzoneFile[]>([]);
-  const avatarPreview = avatar[0]?.preview;
+
+  const initials = (profile?.name || user?.name || "")
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase();
+
+  const joinedAt = profile?.createdAt
+    ? new Date(profile.createdAt).toLocaleDateString(undefined, {
+        month: "long",
+        year: "numeric",
+      })
+    : null;
 
   return (
     <div className="space-y-6">
@@ -71,114 +112,75 @@ export default function Profile() {
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Left Profile Card */}
         <Card className="lg:col-span-1">
-          <CardHeader className="items-center text-center">
-            <Avatar className="h-24 w-24">
-              <AvatarImage src={avatarPreview || ""} alt="John Doe" />
-              <AvatarFallback className="text-2xl">JD</AvatarFallback>
-            </Avatar>
-            <div className="space-y-1">
-              <CardTitle className="text-xl">John Doe</CardTitle>
-              <CardDescription>john@example.com</CardDescription>
-            </div>
-            <Badge variant="secondary" className="mt-2">
-              <Shield className="mr-1 h-3 w-3" />
-              Admin
-            </Badge>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <Separator />
-            <div className="space-y-3 text-sm">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Mail className="h-4 w-4" />
-                <span>john@example.com</span>
-              </div>
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Phone className="h-4 w-4" />
-                <span>+1 (555) 123-4567</span>
-              </div>
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <MapPin className="h-4 w-4" />
-                <span>New York, USA</span>
-              </div>
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Calendar className="h-4 w-4" />
-                <span>Joined January 2024</span>
-              </div>
-            </div>
-            <Separator />
-            <Button className="w-full" variant="outline">
-              Change Avatar
-            </Button>
-          </CardContent>
+          {isLoading ? (
+            <CardContent className="space-y-4">
+              <Skeleton className="mx-auto h-24 w-24 rounded-full" />
+              <Skeleton className="mx-auto h-5 w-32" />
+              <Skeleton className="mx-auto h-4 w-48" />
+            </CardContent>
+          ) : (
+            <>
+              <CardHeader className="items-center text-center">
+                <Avatar className="h-24 w-24">
+                  <AvatarImage src="" alt={profile?.name} />
+                  <AvatarFallback className="text-2xl">{initials || "U"}</AvatarFallback>
+                </Avatar>
+                <div className="space-y-1">
+                  <CardTitle className="text-xl">{profile?.name}</CardTitle>
+                  <CardDescription>{profile?.email}</CardDescription>
+                </div>
+                <Badge variant="secondary" className="mt-2">
+                  <Shield className="mr-1 h-3 w-3" />
+                  {profile?.role === "SUPERADMIN" ? "Super Admin" : "Admin"}
+                </Badge>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Separator />
+                <div className="space-y-3 text-sm">
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Mail className="h-4 w-4" />
+                    <span className="truncate">{profile?.email}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Calendar className="h-4 w-4" />
+                    <span>Joined {joinedAt}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </>
+          )}
         </Card>
 
         {/* Right Form */}
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Personal Information</CardTitle>
-            <CardDescription>
-              Update your personal details here.
-            </CardDescription>
+            <CardDescription>Update your account details here.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FieldGroup>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field>
-                    <FieldLabel>First Name</FieldLabel>
-                    <Input {...form.register("firstName")} />
-                    <FieldError>
-                      {form.formState.errors.firstName?.message}
-                    </FieldError>
-                  </Field>
-
-                  <Field>
-                    <FieldLabel>Last Name</FieldLabel>
-                    <Input {...form.register("lastName")} />
-                    <FieldError>
-                      {form.formState.errors.lastName?.message}
-                    </FieldError>
-                  </Field>
-                </div>
+                <Field>
+                  <FieldLabel>Name</FieldLabel>
+                  <Input placeholder="Your name" {...form.register("name")} />
+                  <FieldError>{form.formState.errors.name?.message}</FieldError>
+                </Field>
 
                 <Field>
                   <FieldLabel>Email</FieldLabel>
-                  <Input type="email" {...form.register("email")} />
-                  <FieldError>
-                    {form.formState.errors.email?.message}
-                  </FieldError>
+                  <Input type="email" placeholder="name@example.com" {...form.register("email")} />
+                  <FieldError>{form.formState.errors.email?.message}</FieldError>
                 </Field>
 
                 <Field>
-                  <FieldLabel>Phone</FieldLabel>
-                  <Input {...form.register("phone")} />
-                  <FieldError>
-                    {form.formState.errors.phone?.message}
-                  </FieldError>
+                  <FieldLabel>Password</FieldLabel>
+                  <Input
+                    type="password"
+                    placeholder="Leave blank to keep current password"
+                    {...form.register("password")}
+                  />
+                  <FieldError>{form.formState.errors.password?.message}</FieldError>
                 </Field>
-
-                <Field>
-                  <FieldLabel>Location</FieldLabel>
-                  <Input {...form.register("location")} />
-                  <FieldError>
-                    {form.formState.errors.location?.message}
-                  </FieldError>
-                </Field>
-
-                <Field>
-                  <FieldLabel>Bio</FieldLabel>
-                  <Input {...form.register("bio")} />
-                  <FieldError>{form.formState.errors.bio?.message}</FieldError>
-                </Field>
-                <FileDropzone
-                  value={avatar}
-                  onChange={setAvatar}
-                  maxFiles={1}
-                  multiple={false}
-                  accept={{ "image/*": [".png", ".jpg", ".jpeg", ".webp"] }}
-                  label="Change avatar"
-                  description="Square image recommended"
-/>
               </FieldGroup>
 
               <div className="flex justify-end gap-2">
@@ -186,10 +188,13 @@ export default function Profile() {
                   type="button"
                   variant="outline"
                   onClick={() => form.reset()}
+                  disabled={updateMutation.isPending}
                 >
                   Reset
                 </Button>
-                <Button type="submit">Save Changes</Button>
+                <Button type="submit" disabled={updateMutation.isPending}>
+                  {updateMutation.isPending ? "Saving..." : "Save Changes"}
+                </Button>
               </div>
             </form>
           </CardContent>

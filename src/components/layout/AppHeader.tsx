@@ -14,12 +14,8 @@ import { useLocation, Link } from "react-router-dom"
 const routeNames: Record<string, string> = {
   "/": "Dashboard",
   "/users": "Users",
-  "/reports": "Reports",
-  "/documents": "Documents",
-  "/settings": "Settings",
+  "/urls": "URLs",
   "/profile": "Profile",
-  "/examples": "Examples",
-  "/product": "Product",
 }
 
 export function AppHeader() {

@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import {
   getDashboardStats,
-  getRevenueData,
-  getUsersChartData,
+  getRecentUrls,
 } from "@/lib/api/charts"
 
 export function useDashboardStats() {
@@ -12,16 +11,9 @@ export function useDashboardStats() {
   })
 }
 
-export function useRevenueChart() {
+export function useRecentUrls() {
   return useQuery({
-    queryKey: ["revenue-chart"],
-    queryFn: getRevenueData,
-  })
-}
-
-export function useUsersChart() {
-  return useQuery({
-    queryKey: ["users-chart"],
-    queryFn: getUsersChartData,
+    queryKey: ["admin-urls"],
+    queryFn: getRecentUrls,
   })
 }

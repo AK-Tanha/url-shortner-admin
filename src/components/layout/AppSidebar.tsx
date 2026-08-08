@@ -14,15 +14,10 @@ import {
 import {
   LayoutDashboard,
   Users,
-  Settings,
-  FileText,
-  BarChart3,
   LogOut,
   ChevronsUpDown,
-  Upload,
-  FolderKanban,
-  SwatchBook,
   UserRoundPen,
+  Link2,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -47,39 +42,14 @@ const menuItems = [
     icon: Users,
   },
   {
-    title: "Reports",
-    url: "/reports",
-    icon: BarChart3,
-  },
-  {
-    title: "Documents",
-    url: "/documents",
-    icon: FileText,
-  },
-  {
-    title: "Settings",
-    url: "/settings",
-    icon: Settings,
+    title: "URLs",
+    url: "/urls",
+    icon: Link2,
   },
   {
     title: "Profile",
     url: "/profile",
     icon: UserRoundPen,
-  },
-  {
-    title: "Examples",
-    url: "/examples",
-    icon: SwatchBook,
-  },
-  {
-    title: "Projects",
-    url: "/Projects",
-    icon: FolderKanban,
-  },
-  {
-    title: "Uploads",
-    url: "/uploads",
-    icon: Upload,
   },
 ];
 
@@ -154,10 +124,10 @@ export function AppSidebar() {
                     </Avatar>
                     <div className="grid flex-1 text-left text-sm leading-tight">
                       <span className="truncate font-semibold">
-                        {user?.name || "John Doe"}
+                        {user?.name}
                       </span>
                       <span className="truncate text-xs text-muted-foreground">
-                        {user?.email || "john@example.com"}
+                        {user?.email}
                       </span>
                     </div>
                     <ChevronsUpDown className="ml-auto size-4" />
@@ -183,23 +153,18 @@ export function AppSidebar() {
                   </Avatar>
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-semibold">
-                      {user?.name || "John Doe"}
+                      {user?.name}
                     </span>
                     <span className="truncate text-xs text-muted-foreground">
-                      {user?.email || "john@example.com"}
+                      {user?.email}
                     </span>
                   </div>
                 </div>
 
                 <DropdownMenuSeparator />
 
-                <DropdownMenuItem render={<Link to="/settings" />}>
-                  <Settings />
-                  Settings
-                </DropdownMenuItem>
-
                 <DropdownMenuItem render={<Link to="/profile" />}>
-                  <Users />
+                  <UserRoundPen />
                   Profile
                 </DropdownMenuItem>
 
