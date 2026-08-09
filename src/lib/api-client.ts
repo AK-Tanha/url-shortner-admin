@@ -44,8 +44,7 @@ async function refreshTokens(): Promise<string> {
 }
 
 function buildUrl(endpoint: string, params?: RequestOptions["params"]): string {
-  const base = import.meta.env.VITE_API_URL || ""
-  const url = new URL(base + API_BASE + endpoint, window.location.origin)
+  const url = new URL(API_BASE + endpoint, window.location.origin)
 
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
@@ -55,7 +54,7 @@ function buildUrl(endpoint: string, params?: RequestOptions["params"]): string {
     })
   }
 
-  return base ? url.href : url.pathname + url.search
+  return import.meta.env.VITE_API_URL ? url.href : url.pathname + url.search
 }
 
 async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
